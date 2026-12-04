@@ -7,10 +7,16 @@ import (
 )
 
 const (
-	assetResponseTestFilename      = "app.js"
-	assetResponseTestStorageSize   = int64(4)
-	assetResponseTestMetadataSize  = 5
-	assetResponseTestConflictCount = 3
+	assetResponseTestFilename            = "app.js"
+	assetResponseTestStorageSize         = int64(4)
+	assetResponseTestMetadataSize        = 5
+	assetResponseTestConflictCount       = 3
+	assetResponseTestContentType         = "application/javascript"
+	assetResponseTestContentTypeHeader   = "content-type"
+	assetResponseTestMetadataHeaderName  = "X-Metadata"
+	assetResponseTestStorageETag         = "storage-tag"
+	assetResponseTestStorageLength       = "4"
+	assetResponseTestMetadataHeaderValue = "present"
 )
 
 func TestAssetResponseHeaderPrecedence(t *testing.T) {
@@ -18,40 +24,63 @@ func TestAssetResponseHeaderPrecedence(t *testing.T) {
 	asset := &domain.StaticAsset{
 		ContentType:   "application/octet-stream",
 		ContentLength: assetResponseTestStorageSize,
-		ETag:          "storage-tag",
+		ETag:          assetResponseTestStorageETag,
 	}
 	document := &domain.AssetDocument{Metadata: domain.AssetMetadata{ForCaching: map[string]any{
-		"content-type":   "application/javascript",
-		"content-length": "0005",
-		"etag":           "metadata-tag",
-		"X-Metadata":     "present",
+		assetResponseTestContentTypeHeader:  assetResponseTestContentType,
+		"content-length":                    "0005",
+		"etag":                              "metadata-tag",
+		assetResponseTestMetadataHeaderName: assetResponseTestMetadataHeaderValue,
 	}}}
 
 	got := assetResponseHeadersForTest(assetResponseTestFilename, asset, document, warnings.log)
 	want := map[string]string{
-		"content-type":   "application/javascript",
-		"Content-Length": "4",
-		"etag":           "metadata-tag",
-		"X-Metadata":     "present",
+		assetResponseTestContentTypeHeader:  assetResponseTestContentType,
+		contentLengthHeaderName:             assetResponseTestStorageLength,
+		"etag":                              "metadata-tag",
+		assetResponseTestMetadataHeaderName: assetResponseTestMetadataHeaderValue,
 	}
 	assertResponseHeaders(t, got, want)
 	assertWarningCount(t, warnings.warnings, assetResponseTestConflictCount)
-	assertConflictWarning(t, warnings.warnings[0], "content-length", "storage")
-	assertConflictWarning(t, warnings.warnings[1], "content-type", "metadata")
-	assertConflictWarning(t, warnings.warnings[2], "etag", "metadata")
+	assertConflictWarning(t, warnings.warnings[0], assetHeaderConflictWarningExpectation{
+		header:        "content-length",
+		source:        "storage",
+		metadataValue: "0005",
+		storageValue:  assetResponseTestStorageLength,
+	})
+	assertConflictWarning(
+		t, warnings.warnings[1], assetHeaderConflictWarningExpectation{
+			header:        assetResponseTestContentTypeHeader,
+			source:        "metadata",
+			metadataValue: assetResponseTestContentType,
+			storageValue:  "application/octet-stream",
+		},
+	)
+	assertConflictWarning(t, warnings.warnings[2], assetHeaderConflictWarningExpectation{
+		header: "etag", source: "metadata", metadataValue: "metadata-tag", storageValue: assetResponseTestStorageETag,
+	})
 }
 
-func TestAssetResponseHeaderMatchingContentLengthIsComparedNumerically(t *testing.T) {
+func TestAssetResponseHeaderDoesNotWarnForMatchingOrMetadataOnlyHeaders(t *testing.T) {
 	var warnings assetHeaderWarningRecorder
-	asset := &domain.StaticAsset{ContentLength: assetResponseTestStorageSize}
+	asset := &domain.StaticAsset{
+		ContentType:   assetResponseTestContentType,
+		ContentLength: assetResponseTestStorageSize,
+		ETag:          assetResponseTestStorageETag,
+	}
 	document := &domain.AssetDocument{Metadata: domain.AssetMetadata{ForCaching: map[string]any{
-		"Content-Length": "0004",
+		"Content-Type":                      assetResponseTestContentType,
+		assetResponseTestMetadataHeaderName: assetResponseTestMetadataHeaderValue,
 	}}}
 
 	got := assetResponseHeadersForTest(assetResponseTestFilename, asset, document, warnings.log)
-	if got["Content-Length"] != "4" {
-		t.Fatalf("storage content length was not retained: %#v", got)
+	want := map[string]string{
+		"Content-Type":                      assetResponseTestContentType,
+		contentLengthHeaderName:             assetResponseTestStorageLength,
+		"ETag":                              assetResponseTestStorageETag,
+		assetResponseTestMetadataHeaderName: assetResponseTestMetadataHeaderValue,
 	}
+	assertResponseHeaders(t, got, want)
 	assertWarningCount(t, warnings.warnings, 0)
 }
 

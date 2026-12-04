@@ -74,7 +74,7 @@ func mergeMetadataContentLength(
 		return
 	}
 	if contentLengthsDiffer(header.value, storageHeader.value) {
-		responseContext.warnConflict(header.name, "storage")
+		responseContext.warnConflict(header.name, "storage", header.value, storageHeader.value)
 	}
 }
 
@@ -91,7 +91,7 @@ func mergeOtherMetadataHeader(
 ) {
 	storageHeader, exists := merged[header.key]
 	if exists && header.value != storageHeader.value {
-		responseContext.warnConflict(header.name, "metadata")
+		responseContext.warnConflict(header.name, "metadata", header.value, storageHeader.value)
 	}
 	merged[header.key] = namedAssetHeader{name: header.name, value: header.value}
 }

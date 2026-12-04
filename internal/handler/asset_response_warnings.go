@@ -13,23 +13,25 @@ type assetHeaderResponseContext struct {
 	filename string
 }
 
-func (r assetHeaderResponseContext) warnConflict(name, source string) {
-	r.warnHeader(assetHeaderConflictWarning, name, source)
+func (r assetHeaderResponseContext) warnConflict(name, source, metadataValue, storageValue string) {
+	r.warnHeader(
+		assetHeaderConflictWarning,
+		name,
+		source,
+		"metadata_value", metadataValue,
+		"storage_value", storageValue,
+	)
 }
 
 func (r assetHeaderResponseContext) warnUnknownContentLength(name string) {
 	r.warnHeader(assetUnknownLengthWarning, name, "storage")
 }
 
-func (r assetHeaderResponseContext) warnHeader(message, name, source string) {
+func (r assetHeaderResponseContext) warnHeader(message, name, source string, additionalAttributes ...any) {
 	if r.warn == nil {
 		return
 	}
-	r.warn(
-		r.ctx,
-		message,
-		"filename", r.filename,
-		"header", name,
-		"source", source,
-	)
+	attributes := []any{"filename", r.filename, "header", name, "source", source}
+	attributes = append(attributes, additionalAttributes...)
+	r.warn(r.ctx, message, attributes...)
 }
