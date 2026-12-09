@@ -50,14 +50,9 @@ func validatedAssetHeader(name string, candidate any) (string, bool) {
 		return "", false
 	}
 	value, ok := assetHeaderValue(candidate)
-	return value, ok && safeAssetHeaderValue(name, value)
+	return value, ok && newAssetHeader(name, value).validate()
 }
 
 func safeAssetHeaderName(name string) bool {
 	return validHeaderName(name) && !isHopByHopHeader(name)
-}
-
-func safeAssetHeaderValue(name, value string) bool {
-	return validHeaderValue(value) &&
-		(!strings.EqualFold(name, contentLengthHeaderName) || validContentLength(value))
 }
