@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/nawaphonOHM/resume-assets/internal/domain"
@@ -73,15 +72,9 @@ func mergeMetadataContentLength(
 		responseContext.warnUnknownContentLength(header.name)
 		return
 	}
-	if contentLengthsDiffer(header.value, storageHeader.value) {
+	if !newAssetHeader(header.name, header.value).equals(storageHeader.value) {
 		responseContext.warnConflict(header.name, "storage", header.value, storageHeader.value)
 	}
-}
-
-func contentLengthsDiffer(metadata, storage string) bool {
-	metadataLength, metadataErr := strconv.ParseInt(metadata, decimalBase, headerIntegerBitSize)
-	storageLength, storageErr := strconv.ParseInt(storage, decimalBase, headerIntegerBitSize)
-	return metadataErr != nil || storageErr != nil || metadataLength != storageLength
 }
 
 func mergeOtherMetadataHeader(
@@ -90,7 +83,7 @@ func mergeOtherMetadataHeader(
 	header assetMetadataHeader,
 ) {
 	storageHeader, exists := merged[header.key]
-	if exists && header.value != storageHeader.value {
+	if exists && !newAssetHeader(header.name, header.value).equals(storageHeader.value) {
 		responseContext.warnConflict(header.name, "metadata", header.value, storageHeader.value)
 	}
 	merged[header.key] = namedAssetHeader{name: header.name, value: header.value}
