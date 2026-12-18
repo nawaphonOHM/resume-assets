@@ -12,7 +12,7 @@ func TestMongoAssetRepositoryExactTags(t *testing.T) {
 	}
 
 	ctx, client, databaseName := newMongoIntegrationClient(t, uri)
-	collection := client.Collection("assets", databaseName)
+	collection := client.Collection("assets2", databaseName)
 	repository := NewMongoAssetRepository(collection)
 	insertMongoIntegrationFixtures(ctx, t, collection)
 	assertMongoIntegrationBehavior(ctx, t, repository)

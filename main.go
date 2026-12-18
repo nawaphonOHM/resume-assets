@@ -17,7 +17,11 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/storage"
 )
 
-const assetsCollection = "assets"
+const assetsCollection = "assets2"
+
+type collectionProvider interface {
+	Collection(name string, dbName ...string) *mongodb.Collection
+}
 
 var (
 	errNilMongoClient   = errors.New("mongodb client is nil")
@@ -43,12 +47,16 @@ func buildBluePrint(
 		return nil, err
 	}
 
-	repository := mongorepo.NewMongoAssetRepository(mongoClient.Collection(assetsCollection))
+	repository := mongorepo.NewMongoAssetRepository(selectAssetsCollection(mongoClient))
 	assetService, err := service.NewAssetService(repository, storageClient, cfg.StorageBucket)
 	if err != nil {
 		return nil, fmt.Errorf("initialize asset service: %w", err)
 	}
 	return handler.RegisterRoutes(handler.NewAssetHandler(assetService)), nil
+}
+
+func selectAssetsCollection(client collectionProvider) *mongodb.Collection {
+	return client.Collection(assetsCollection)
 }
 
 func validateBlueprintInputs(

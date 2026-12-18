@@ -11,6 +11,35 @@ import (
 	"github.com/nawaphonOHM/whatever/v3/pkg/storage"
 )
 
+type recordingCollectionProvider struct {
+	collectionName string
+	databaseNames  []string
+	collection     *mongodb.Collection
+}
+
+func (p *recordingCollectionProvider) Collection(name string, dbName ...string) *mongodb.Collection {
+	p.collectionName = name
+	p.databaseNames = append([]string(nil), dbName...)
+	return p.collection
+}
+
+func TestSelectAssetsCollectionUsesConfiguredDatabase(t *testing.T) {
+	wantCollection := &mongodb.Collection{}
+	provider := &recordingCollectionProvider{collection: wantCollection}
+
+	got := selectAssetsCollection(provider)
+
+	if provider.collectionName != "assets2" {
+		t.Errorf("expected collection name assets2, got %q", provider.collectionName)
+	}
+	if len(provider.databaseNames) != 0 {
+		t.Errorf("expected no database override, got %v", provider.databaseNames)
+	}
+	if got != wantCollection {
+		t.Errorf("expected selected collection %p, got %p", wantCollection, got)
+	}
+}
+
 func TestDisconnectClientNil(t *testing.T) {
 	t.Helper()
 	disconnectClient(context.Background(), nil)

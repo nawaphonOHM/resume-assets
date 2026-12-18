@@ -15,7 +15,9 @@ Nested asset paths, other HTTP methods, SPA routes, index fallback, and asset mo
 
 ## MongoDB metadata
 
-The server reads the fixed MongoDB collection named `assets`. Documents use this schema:
+The server reads the fixed MongoDB collection named `assets2` in the configured database. Documents use this schema:
+
+Before deploying this collection change, verify that `OHM9996_MONGODB_DATABASE` points to the intended database (`assets` in the current deployment) and that `assets2` contains compatible documents, required indexes, and grants the application read permission. The service does not fall back to `assets`, migrate data, or create or alter indexes automatically.
 
 ```json
 {
@@ -66,9 +68,9 @@ The framework uses Go's forgiving URL query parser and does not expose the origi
 The existing deployment may have a unique index on `filename`. Before introducing same-filename variants, inspect the collection's indexes and plan the migration; removing the uniqueness constraint allows duplicate filenames:
 
 ```javascript
-db.assets.getIndexes()
-db.assets.dropIndex("filename_1") // only after verifying this is the unique filename index to replace
-db.assets.createIndex({ filename: 1 }, { name: "filename_1" })
+db.assets2.getIndexes()
+db.assets2.dropIndex("filename_1") // only after verifying this is the unique filename index to replace
+db.assets2.createIndex({ filename: 1 }, { name: "filename_1" })
 ```
 
 Use the actual unique index name shown by `getIndexes()` if it differs, and coordinate the index change with your deployment. Do not drop unrelated indexes. Index creation, index replacement, and insertion of variant documents are operator-controlled; the application never performs them automatically.
@@ -112,7 +114,7 @@ An optional `.env` file (or `configs/.env`) is loaded at startup. Existing proce
 | `OHM9996_SERVER_API_GROUP` | Must be `raw` so the asset route is exactly `/assets/{filename}`; defaults to `raw`. |
 | `OHM9996_MONGODB_HOST` | MongoDB server address. |
 | `OHM9996_MONGODB_PORT` | MongoDB server port; the shared library default is `27017`. |
-| `OHM9996_MONGODB_DATABASE` | Database containing the `assets` collection. |
+| `OHM9996_MONGODB_DATABASE` | Database containing the `assets2` collection; verify it is the intended database before deployment. |
 | `OHM9996_MONGODB_USERNAME` / `OHM9996_MONGODB_PASSWORD` | Optional MongoDB credentials. |
 | `OHM9996_STORAGE_BUCKET` | Default bucket used for plain keys and bucket-less S3/GS URIs. |
 | `OHM9996_STORAGE_REGION` | Storage region; the shared library default is `us-east-1`. |
