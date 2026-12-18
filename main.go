@@ -19,10 +19,6 @@ import (
 
 const assetsCollection = "assets2"
 
-type collectionProvider interface {
-	Collection(name string, dbName ...string) *mongodb.Collection
-}
-
 var (
 	errNilMongoClient   = errors.New("mongodb client is nil")
 	errNilStorageClient = errors.New("storage client is nil")
@@ -47,7 +43,7 @@ func buildBluePrint(
 		return nil, err
 	}
 
-	repository := mongorepo.NewMongoAssetRepository(selectAssetsCollection(mongoClient))
+	repository := mongorepo.NewMongoAssetRepository(selectAssetsCollection(mongoClient.Collection))
 	assetService, err := service.NewAssetService(repository, storageClient, cfg.StorageBucket)
 	if err != nil {
 		return nil, fmt.Errorf("initialize asset service: %w", err)
@@ -55,8 +51,8 @@ func buildBluePrint(
 	return handler.RegisterRoutes(handler.NewAssetHandler(assetService)), nil
 }
 
-func selectAssetsCollection(client collectionProvider) *mongodb.Collection {
-	return client.Collection(assetsCollection)
+func selectAssetsCollection(collection func(name string, dbName ...string) *mongodb.Collection) *mongodb.Collection {
+	return collection(assetsCollection)
 }
 
 func validateBlueprintInputs(

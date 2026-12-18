@@ -12,9 +12,9 @@ import (
 )
 
 type recordingCollectionProvider struct {
+	collection     *mongodb.Collection
 	collectionName string
 	databaseNames  []string
-	collection     *mongodb.Collection
 }
 
 func (p *recordingCollectionProvider) Collection(name string, dbName ...string) *mongodb.Collection {
@@ -23,18 +23,28 @@ func (p *recordingCollectionProvider) Collection(name string, dbName ...string) 
 	return p.collection
 }
 
-func TestSelectAssetsCollectionUsesConfiguredDatabase(t *testing.T) {
+func TestSelectAssetsCollectionUsesAssets2(t *testing.T) {
 	wantCollection := &mongodb.Collection{}
 	provider := &recordingCollectionProvider{collection: wantCollection}
 
-	got := selectAssetsCollection(provider)
-
+	selectAssetsCollection(provider.Collection)
 	if provider.collectionName != "assets2" {
 		t.Errorf("expected collection name assets2, got %q", provider.collectionName)
 	}
+}
+
+func TestSelectAssetsCollectionUsesConfiguredDatabase(t *testing.T) {
+	provider := &recordingCollectionProvider{collection: &mongodb.Collection{}}
+	selectAssetsCollection(provider.Collection)
 	if len(provider.databaseNames) != 0 {
 		t.Errorf("expected no database override, got %v", provider.databaseNames)
 	}
+}
+
+func TestSelectAssetsCollectionReturnsCollection(t *testing.T) {
+	wantCollection := &mongodb.Collection{}
+	provider := &recordingCollectionProvider{collection: wantCollection}
+	got := selectAssetsCollection(provider.Collection)
 	if got != wantCollection {
 		t.Errorf("expected selected collection %p, got %p", wantCollection, got)
 	}
