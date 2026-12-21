@@ -20,6 +20,9 @@ jobs:
           check-latest: true
           cache: true
 
+      - name: Check for nolint directives
+        run: bash ./ai-cheat-detector.sh
+
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:

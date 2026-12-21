@@ -33,6 +33,7 @@ vet: ## Run go vet
 
 .PHONY: lint
 lint: ## Run golangci-lint or fall back to go vet
+	bash ./ai-cheat-detector.sh
 	@if command -v golangci-lint >/dev/null 2>&1; then \
 		golangci-lint run --timeout=5m; \
 	else \
