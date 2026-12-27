@@ -7,8 +7,17 @@ import (
 )
 
 func performRequest(t *testing.T, client *http.Client, method, url string) (*http.Response, string) {
+	return performRequestWithHeaders(t, client, newIntegrationRequest(t, method, url), nil)
+}
+
+func performRequestWithHeaders(
+	t *testing.T,
+	client *http.Client,
+	request *http.Request,
+	headers http.Header,
+) (*http.Response, string) {
 	t.Helper()
-	request := newIntegrationRequest(t, method, url)
+	request.Header = headers.Clone()
 	response := doIntegrationRequest(t, client, request)
 	defer closeIntegrationResponse(t, response)
 	return response, readIntegrationResponse(t, response)

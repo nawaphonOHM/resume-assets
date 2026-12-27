@@ -25,8 +25,8 @@ The server reads the fixed MongoDB collection named `assets`. Documents use this
   "tags": { "status": "available", "file_type": "javascript" },
   "metaData": {
     "forCaching": {
-      "ETag": "CJzyvtqFq5cDEAE=",
-      "Last-Modified": "2026-10-08T18:25:30+0000"
+      "ETag": "\"CJzyvtqFq5cDEAE=\"",
+      "Last-Modified": "Fri, 02 Jan 2026 03:04:05 GMT"
     },
     "forDownloading": {
       "Content-Length": 1296,
@@ -84,6 +84,14 @@ For an authorized asset, `HEAD` selects `metaData.forDownloading` when the filen
 Storage `Content-Length` is always authoritative when its value is known and nonnegative, including when it is zero. A metadata length is never used when storage length is unknown. Other metadata values win when they conflict with storage values. Conflict warnings include the filename, header name, winning `source` (`metadata` for other headers and `storage` for `Content-Length`), and the compared `metadata_value` and `storage_value` from their respective origins; these labels do not indicate which value is newer. Header values are exposed in logs and may be sensitive, so protect logs accordingly. A metadata length ignored because storage length is unknown continues to produce a separate warning, without fabricating a storage value.
 
 `HEAD` performs only the MongoDB lookup and access check. It does not fetch or verify the object in storage, so it can return metadata headers even if the corresponding object is missing; unlike `GET`, its `Content-Length` may therefore come from MongoDB. `GET` remains storage-backed and returns no asset metadata headers on errors. A missing asset document or object returns `404`; internal backend error details are logged, not returned to clients.
+
+### Conditional asset requests
+
+`GET` and `HEAD /assets/{filename}` support `If-None-Match` and `If-Modified-Since`. A matching request returns `304 Not Modified` with no body. `If-None-Match` takes precedence whenever present (including an empty or malformed value); it supports `*`, entity-tag lists, repeated field lines, and weak comparison. When it is absent, a valid HTTP date in `If-Modified-Since` matches if the effective `Last-Modified` value is at or before that date at whole-second precision.
+
+Use compliant metadata values when you want validators to match: an ETag must be quoted, for example `"CJzyvtqFq5cDEAE="`, and `Last-Modified` must use an HTTP date, for example `Fri, 02 Jan 2026 03:04:05 GMT`. Existing unquoted ETags and non-HTTP dates continue to be emitted when otherwise valid, but they are not used for validator matching; `If-None-Match: *` still matches an existing authorized asset.
+
+`GET` evaluates conditions against its effective storage-plus-metadata response headers, with selected metadata taking precedence, and may retrieve the storage object before returning `304` (the stream is closed without being read). `HEAD` uses only the filename-selected MongoDB metadata and never fetches storage, so a storage-only validator is unavailable to conditional `HEAD` requests. A `304` preserves available validators and cache metadata such as `ETag`, `Last-Modified`, `Cache-Control`, `Expires`, `Vary`, and `Content-Location`; it omits `Content-Length` and the response body. Authorization, lookup errors, and other existing status behavior are unchanged.
 
 ## Supported object locations
 

@@ -8,11 +8,17 @@ import (
 )
 
 type assetRequest struct {
-	response rest.Response
-	ctx      context.Context
-	criteria *string
-	filename string
-	valid    bool
+	response   rest.Response
+	ctx        context.Context
+	criteria   *string
+	filename   string
+	conditions assetConditionalRequest
+	valid      bool
+}
+
+type assetRequestHeaderValues struct {
+	IfNoneMatch     []string `header:"If-None-Match"`
+	IfModifiedSince []string `header:"If-Modified-Since"`
 }
 
 func parseAssetRequest(c rest.Context) assetRequest {
@@ -33,7 +39,28 @@ func parseAssetRequest(c rest.Context) assetRequest {
 			),
 		}
 	}
-	return assetRequest{ctx: ctx, filename: filename, criteria: criteria, valid: true}
+	return assetRequest{
+		ctx:        ctx,
+		filename:   filename,
+		criteria:   criteria,
+		conditions: requestAssetConditions(c),
+		valid:      true,
+	}
+}
+
+func requestAssetConditions(c rest.Context) assetConditionalRequest {
+	if c == nil {
+		return assetConditionalRequest{}
+	}
+	var headers assetRequestHeaderValues
+	if err := c.ShouldBindHeader(&headers); err != nil {
+		return assetConditionalRequest{}
+	}
+	return assetConditionalRequest{
+		ifNoneMatch:        append([]string(nil), headers.IfNoneMatch...),
+		ifNoneMatchPresent: headers.IfNoneMatch != nil,
+		ifModifiedSince:    append([]string(nil), headers.IfModifiedSince...),
+	}
 }
 
 func requestFilename(c rest.Context) string {

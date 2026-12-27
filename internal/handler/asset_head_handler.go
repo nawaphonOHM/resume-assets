@@ -14,10 +14,15 @@ func (h *AssetHandler) serveHeadRequest(request assetRequest) rest.Response {
 	if err != nil {
 		return bodylessResponse(mapAssetError(request.ctx, err).StatusCode())
 	}
-	return headAssetResponse(request.ctx, request.filename, asset)
+	return headAssetResponse(request.ctx, request.filename, asset, request.conditions)
 }
 
-func headAssetResponse(ctx context.Context, filename string, asset *domain.AssetDocument) rest.Response {
+func headAssetResponse(
+	ctx context.Context,
+	filename string,
+	asset *domain.AssetDocument,
+	conditions assetConditionalRequest,
+) rest.Response {
 	if asset == nil {
 		logging.ErrorContext(ctx, "asset service returned an empty metadata document")
 		return bodylessResponse(http.StatusInternalServerError)
@@ -25,5 +30,5 @@ func headAssetResponse(ctx context.Context, filename string, asset *domain.Asset
 	if asset.Access != "ALLOW" {
 		return bodylessResponse(http.StatusForbidden)
 	}
-	return buildHeadAssetResponse(filename, asset)
+	return buildHeadAssetResponse(filename, asset, conditions)
 }

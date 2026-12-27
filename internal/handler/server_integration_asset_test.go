@@ -51,8 +51,10 @@ func newIntegrationAssetDocument(filename string) *domain.AssetDocument {
 		Access:   "ALLOW",
 		Metadata: domain.AssetMetadata{
 			ForCaching: map[string]any{
-				"etag":        integrationMetadataETag,
-				"X-Head-Mode": "cache",
+				"etag":          integrationMetadataETag,
+				"Cache-Control": "public, max-age=60",
+				"Expires":       "Fri, 02 Jan 2026 03:05:05 GMT",
+				"X-Head-Mode":   "cache",
 			},
 			ForDownloading: map[string]any{
 				"content-length": int32(len(integrationAssetData)),

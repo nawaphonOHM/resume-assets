@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 
 	"github.com/nawaphonOHM/resume-assets/internal/domain"
 	"github.com/nawaphonOHM/whatever/v3/pkg/rest"
@@ -14,10 +15,12 @@ type handlerContextEmbedder struct {
 }
 
 type handlerTestRequest struct {
-	queryBindErr error
-	ctx          context.Context
-	query        map[string][]string
-	filename     string
+	queryBindErr  error
+	headerBindErr error
+	ctx           context.Context
+	query         map[string][]string
+	headers       http.Header
+	filename      string
 }
 
 type handlerTestContext struct {
@@ -71,11 +74,13 @@ type handlerServiceCall struct {
 }
 
 type assetServiceFake struct {
-	err      error
-	call     *handlerServiceCall
-	asset    *domain.StaticAsset
-	document *domain.AssetDocument
-	calls    int
+	err       error
+	call      *handlerServiceCall
+	asset     *domain.StaticAsset
+	document  *domain.AssetDocument
+	calls     int
+	findCalls int
+	getCalls  int
 }
 
 func (s *assetServiceFake) FindAllowedAsset(
@@ -84,6 +89,7 @@ func (s *assetServiceFake) FindAllowedAsset(
 	criteria *string,
 ) (*domain.AssetDocument, error) {
 	s.calls++
+	s.findCalls++
 	s.call = &handlerServiceCall{ctx: ctx, filename: filename, criteria: criteria}
 	return s.document, s.err
 }
@@ -94,6 +100,7 @@ func (s *assetServiceFake) GetAsset(
 	criteria *string,
 ) (*domain.StaticAsset, *domain.AssetDocument, error) {
 	s.calls++
+	s.getCalls++
 	s.call = &handlerServiceCall{ctx: ctx, filename: filename, criteria: criteria}
 	return s.asset, s.document, s.err
 }

@@ -2,7 +2,6 @@
 package handler
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/nawaphonOHM/resume-assets/internal/domain"
@@ -59,31 +58,30 @@ func (h *AssetHandler) serveRequest(c rest.Context) rest.Response {
 	if !request.valid {
 		return request.response
 	}
-	return h.retrieveAsset(request.ctx, request.filename, request.criteria)
+	return h.retrieveAsset(request)
 }
 
-func (h *AssetHandler) retrieveAsset(ctx context.Context, filename string, criteria *string) rest.Response {
-	asset, document, err := h.assetService.GetAsset(ctx, filename, criteria)
+func (h *AssetHandler) retrieveAsset(request assetRequest) rest.Response {
+	asset, document, err := h.assetService.GetAsset(request.ctx, request.filename, request.criteria)
 	if err != nil {
-		return mapAssetError(ctx, err)
+		return mapAssetError(request.ctx, err)
 	}
-	return retrievedAssetResponse(ctx, filename, asset, document)
+	return retrievedAssetResponse(request, asset, document)
 }
 
 func retrievedAssetResponse(
-	ctx context.Context,
-	filename string,
+	request assetRequest,
 	asset *domain.StaticAsset,
 	document *domain.AssetDocument,
 ) rest.Response {
 	if document == nil {
-		closeAssetStream(ctx, asset)
-		logging.ErrorContext(ctx, "asset service returned an empty metadata document")
+		closeAssetStream(request.ctx, asset)
+		logging.ErrorContext(request.ctx, "asset service returned an empty metadata document")
 		return rest.InternalServerError(codeInternalError, "the server failed to serve the requested asset")
 	}
 	if !hasAssetBody(asset) {
-		logging.ErrorContext(ctx, "asset service returned an empty stream")
+		logging.ErrorContext(request.ctx, "asset service returned an empty stream")
 		return rest.InternalServerError(codeInternalError, "the server failed to serve the requested asset")
 	}
-	return buildAssetResponse(ctx, filename, asset, document)
+	return buildAssetResponse(request, asset, document)
 }

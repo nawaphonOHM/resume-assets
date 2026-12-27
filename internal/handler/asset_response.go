@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/nawaphonOHM/resume-assets/internal/domain"
@@ -10,21 +9,21 @@ import (
 )
 
 func buildAssetResponse(
-	ctx context.Context,
-	filename string,
+	request assetRequest,
 	asset *domain.StaticAsset,
 	document *domain.AssetDocument,
 ) rest.Response {
-	if asset == nil || asset.Body == nil {
+	if !hasAssetBody(asset) {
 		return rest.InternalServerError(codeInternalError, "the server failed to serve the requested asset")
 	}
-	response := rest.Stream(http.StatusOK, asset.Body)
-	return withAssetHeaders(
-		response,
-		assetResponseHeaders(
-			assetHeaderResponseContext{ctx: ctx, filename: filename, warn: logging.WarnContext},
-			asset,
-			document,
-		),
+	headers := assetResponseHeaders(
+		assetHeaderResponseContext{ctx: request.ctx, filename: request.filename, warn: logging.WarnContext},
+		asset,
+		document,
 	)
+	if request.conditions.notModified(headers) {
+		closeAssetStream(request.ctx, asset)
+		return withAssetHeaders(bodylessResponse(http.StatusNotModified), notModifiedResponseHeaders(headers))
+	}
+	return withAssetHeaders(rest.Stream(http.StatusOK, asset.Body), headers)
 }
