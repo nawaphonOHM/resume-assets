@@ -2,7 +2,6 @@ package handler
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"testing"
 
@@ -100,15 +99,4 @@ func assertHandlerFilename(t *testing.T, call *handlerServiceCall, filename stri
 
 func newHandlerTestContext(ctx context.Context, filename string) *handlerTestContext {
 	return &handlerTestContext{request: &handlerTestRequest{filename: filename, ctx: ctx}}
-}
-
-type trackedHandlerBody struct {
-	closed bool
-}
-
-func (*trackedHandlerBody) Read([]byte) (int, error) { return 0, io.EOF }
-
-func (b *trackedHandlerBody) Close() error {
-	b.closed = true
-	return nil
 }

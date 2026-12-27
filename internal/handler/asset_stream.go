@@ -16,6 +16,6 @@ func closeAssetStream(ctx context.Context, asset *domain.StaticAsset) {
 		return
 	}
 	if err := asset.Body.Close(); err != nil {
-		logging.ErrorContext(ctx, "failed to close asset stream after missing metadata document", "error", err)
+		logging.ErrorContext(ctx, "failed to close asset stream", "error", err)
 	}
 }
