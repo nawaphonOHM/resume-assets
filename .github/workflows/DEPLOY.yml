@@ -41,7 +41,9 @@ jobs:
           SUBSTITUTIONS="${SUBSTITUTIONS},_BUILDER=${{ vars.BUILDER }}"
           SUBSTITUTIONS="${SUBSTITUTIONS},_SERVICE_NAME=${{ vars.SERVICE_NAME }}"
           SUBSTITUTIONS="${SUBSTITUTIONS},_SERVICE_ACCOUNT=${{ secrets.CLOUD_RUN_SERVICE_ACCOUNT }}"
-          gcloud builds submit . --gcs-source-staging-dir gs://${{ secrets.STAGING_BUCKET_NAME }}/source \
+          SUBSTITUTIONS="${SUBSTITUTIONS},_REPOSITORY_URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          SUBSTITUTIONS="${SUBSTITUTIONS},_COMMIT_SHA=${{ github.sha }}"
+          gcloud builds submit --no-source --config=cloudbuild.yaml \
           --region ${{ vars.LOCATION }} \
           --service-account projects/${{ secrets.GCP_PROJECT_ID }}/serviceAccounts/${{ secrets.CLOUD_BUILD_SERVICE_ACCOUNT }} \
           --substitutions="${SUBSTITUTIONS}"
