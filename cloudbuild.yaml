@@ -1,4 +1,16 @@
 steps:
+  # Step 0: Clone repo
+  - name: 'gcr.io/cloud-builders/git'
+    id: 'Checkout Repository'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        git init
+        git remote add origin $_REPOSITORY_URL
+        git fetch --depth=1 origin $_COMMIT_SHA
+        git checkout FETCH_HEAD
+
   # Step 1: Build the Docker image and push to the registry
   - name: 'docker.io/buildpacksio/pack'
     id: 'Build Image'
