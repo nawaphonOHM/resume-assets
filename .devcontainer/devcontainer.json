@@ -1,0 +1,23 @@
+{
+  "name": "resume-assets (Go)",
+  "image": "mcr.microsoft.com/devcontainers/go:1.27-bookworm",
+  "containerEnv": {
+    "GOTOOLCHAIN": "auto"
+  },
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "resume-assets HTTP service",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "go mod download",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go"
+      ]
+    }
+  },
+  "remoteUser": "vscode"
+}
